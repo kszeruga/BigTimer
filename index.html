@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Big Timer - Full Screen Countdown</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@100;300;400;700;900&family=Lato+Condensed:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Lato', sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+            cursor: none;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Full screen timer display */
+        .timer-display {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Lato', sans-serif;
+            font-size: 25vw;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 50px rgba(255, 255, 255, 0.3);
+            letter-spacing: 0.1em;
+            user-select: none;
+            z-index: 1;
+        }
+
+        .timer-time {
+            line-height: 0.8;
+        }
+
+        .header-text {
+            position: absolute;
+            top: 5vh;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Lato Condensed', 'Lato', sans-serif;
+            font-size: 4vh;
+            font-weight: 700;
+            text-align: center;
+            max-width: 90vw;
+            opacity: 0.9;
+            line-height: 1.2;
+            letter-spacing: 0.05em;
+        }
+
+        .footer-text {
+            position: absolute;
+            bottom: 5vh;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Lato Condensed', 'Lato', sans-serif;
+            font-size: 3vh;
+            font-weight: 700;
+            text-align: center;
+            max-width: 90vw;
+            opacity: 0.8;
+            line-height: 1.2;
+            letter-spacing: 0.05em;
+        }
+
+        /* Overlay panel for controls */
+        .control-overlay {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+        }
+
+        .control-overlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .overlay-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .overlay-header h2 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+
+        .overlay-header p {
+            color: #ccc;
+            font-size: 0.9rem;
+        }
+
+        .timer-input {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .timer-input label {
+            display: block;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .text-input {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .text-input label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .text-input input {
+            width: 100%;
+            max-width: 400px;
+            padding: 12px;
+            font-size: 1rem;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            text-align: center;
+        }
+
+        .text-input input:focus {
+            outline: none;
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.2);
+        }
+
+        .text-input input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .time-inputs {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .time-inputs input {
+            width: 100px;
+            padding: 15px;
+            font-size: 2rem;
+            text-align: center;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .time-inputs input:focus {
+            outline: none;
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.2);
+        }
+
+        .time-inputs span {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            min-width: 120px;
+        }
+
+        .btn-start {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-start:hover:not(:disabled) {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .btn-pause {
+            background: #FF9800;
+            color: white;
+        }
+
+        .btn-pause:hover:not(:disabled) {
+            background: #e68900;
+            transform: translateY(-2px);
+        }
+
+        .btn-reset {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-reset:hover:not(:disabled) {
+            background: #da190b;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            text-align: center;
+            margin: 20px 0;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #ccc;
+        }
+
+        .close-overlay {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s;
+        }
+
+        .close-overlay:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Color themes for different timer states */
+        .timer-display.ready {
+            color: #fff;
+        }
+
+        .timer-display.running {
+            color: #4CAF50;
+        }
+
+        .timer-display.paused {
+            color: #FF9800;
+        }
+
+        .timer-display.finished {
+            color: #f44336;
+            animation: pulse 1s infinite;
+        }
+
+        .timer-display.warning {
+            color: #ff6b35;
+            animation: warning-pulse 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.02); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes warning-pulse {
+            0% { color: #ff6b35; }
+            50% { color: #ff3333; }
+            100% { color: #ff6b35; }
+        }
+
+        /* Instructions overlay */
+        .instructions {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            color: #ccc;
+            z-index: 10;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+
+        .instructions.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Full screen timer display -->
+    <div class="timer-display ready" id="display">
+        <div class="header-text" id="headerText"></div>
+        <div class="timer-time" id="timerTime">05:00</div>
+        <div class="footer-text" id="footerText"></div>
+    </div>
+
+    <!-- Control overlay (hidden by default) -->
+    <div class="control-overlay" id="controlOverlay">
+        <button class="close-overlay" onclick="hideControls()">×</button>
+        
+        <div class="overlay-header">
+            <h2>Big Timer Controls</h2>
+            <p>Set your countdown time, header, and footer text</p>
+        </div>
+
+        <div class="text-input">
+            <label>Header Text (optional):</label>
+            <input type="text" id="headerInput" placeholder="e.g., Break Time, Lunch Break, Q&A Session" maxlength="100">
+        </div>
+        
+        <div class="timer-input">
+            <label>Set Timer Duration:</label>
+            <div class="time-inputs">
+                <input type="number" id="minutes" min="0" max="99" value="5" placeholder="MM">
+                <span>:</span>
+                <input type="number" id="seconds" min="0" max="59" value="0" placeholder="SS">
+            </div>
+        </div>
+
+        <div class="text-input">
+            <label>Footer Text (optional):</label>
+            <input type="text" id="footerInput" placeholder="e.g., Next: Presentation, Questions welcome" maxlength="100">
+        </div>
+
+        <div class="status" id="status">Ready to start</div>
+
+        <div class="controls">
+            <button class="btn btn-start" id="startBtn" onclick="startTimer()">Start</button>
+            <button class="btn btn-pause" id="pauseBtn" onclick="pauseTimer()" disabled>Pause</button>
+            <button class="btn btn-reset" id="resetBtn" onclick="resetTimer()">Reset</button>
+        </div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="instructions" id="instructions">
+        Press SPACE or click anywhere to show controls
+    </div>
+
+    <script>
+        let countdown;
+        let totalSeconds = 0;
+        let isRunning = false;
+        let isPaused = false;
+
+        const display = document.getElementById('display');
+        const timerTime = document.getElementById('timerTime');
+        const headerText = document.getElementById('headerText');
+        const footerText = document.getElementById('footerText');
+        const status = document.getElementById('status');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const minutesInput = document.getElementById('minutes');
+        const secondsInput = document.getElementById('seconds');
+        const headerInput = document.getElementById('headerInput');
+        const footerInput = document.getElementById('footerInput');
+        const controlOverlay = document.getElementById('controlOverlay');
+        const instructions = document.getElementById('instructions');
+
+        function updateDisplay() {
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            timerTime.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Update display color based on remaining time
+            display.className = 'timer-display';
+            if (totalSeconds === 0) {
+                display.classList.add('finished');
+            } else if (totalSeconds <= 10) {
+                display.classList.add('warning');
+            } else if (isRunning) {
+                display.classList.add('running');
+            } else if (isPaused) {
+                display.classList.add('paused');
+            } else {
+                display.classList.add('ready');
+            }
+        }
+
+        function updateTexts() {
+            headerText.textContent = headerInput.value;
+            footerText.textContent = footerInput.value;
+        }
+
+        function setTimerFromInputs() {
+            const minutes = parseInt(minutesInput.value) || 0;
+            const seconds = parseInt(secondsInput.value) || 0;
+            totalSeconds = (minutes * 60) + seconds;
+            updateDisplay();
+            updateTexts();
+        }
+
+        function startTimer() {
+            if (!isRunning && !isPaused) {
+                setTimerFromInputs();
+            }
+            
+            if (totalSeconds <= 0) {
+                alert('Please set a valid time!');
+                return;
+            }
+
+            isRunning = true;
+            isPaused = false;
+            
+            startBtn.disabled = true;
+            pauseBtn.disabled = false;
+            resetBtn.disabled = false;
+            
+            status.textContent = 'Running...';
+            updateDisplay();
+
+            countdown = setInterval(() => {
+                totalSeconds--;
+                updateDisplay();
+
+                if (totalSeconds <= 0) {
+                    clearInterval(countdown);
+                    isRunning = false;
+                    
+                    startBtn.disabled = false;
+                    pauseBtn.disabled = true;
+                    
+                    status.textContent = 'Time\'s up!';
+                    
+                    // Flash the screen and play alert
+                    flashScreen();
+                    setTimeout(() => alert('Time\'s up!'), 100);
+                }
+            }, 1000);
+            
+            // Auto-hide controls after starting
+            setTimeout(hideControls, 1000);
+        }
+
+        function pauseTimer() {
+            if (isRunning) {
+                clearInterval(countdown);
+                isRunning = false;
+                isPaused = true;
+                
+                startBtn.disabled = false;
+                pauseBtn.disabled = true;
+                
+                status.textContent = 'Paused';
+                updateDisplay();
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(countdown);
+            isRunning = false;
+            isPaused = false;
+            
+            setTimerFromInputs();
+            
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            resetBtn.disabled = false;
+            
+            status.textContent = 'Ready to start';
+            updateDisplay();
+        }
+
+        function showControls() {
+            controlOverlay.classList.add('visible');
+            document.body.style.cursor = 'default';
+            hideInstructions();
+        }
+
+        function hideControls() {
+            controlOverlay.classList.remove('visible');
+            document.body.style.cursor = 'none';
+            showInstructions();
+        }
+
+        function showInstructions() {
+            instructions.classList.remove('hidden');
+            setTimeout(() => {
+                instructions.classList.add('hidden');
+            }, 3000);
+        }
+
+        function hideInstructions() {
+            instructions.classList.add('hidden');
+        }
+
+        function flashScreen() {
+            document.body.style.background = '#fff';
+            setTimeout(() => {
+                document.body.style.background = '#000';
+            }, 200);
+        }
+
+        // Event listeners
+        document.addEventListener('keydown', (e) => {
+            // Don't handle keyboard shortcuts when typing in input fields
+            const isTyping = e.target.tagName === 'INPUT' && e.target.type === 'text';
+            
+            if (e.code === 'Space' && !isTyping) {
+                e.preventDefault();
+                if (controlOverlay.classList.contains('visible')) {
+                    hideControls();
+                } else {
+                    showControls();
+                }
+            }
+            
+            // ESC to hide controls (works even when typing)
+            if (e.code === 'Escape') {
+                hideControls();
+                // Remove focus from input fields when pressing ESC
+                if (isTyping) {
+                    e.target.blur();
+                }
+            }
+            
+            // Keyboard shortcuts when controls are visible (but not when typing)
+            if (controlOverlay.classList.contains('visible') && !isTyping) {
+                if (e.code === 'Enter' || e.code === 'KeyS') {
+                    e.preventDefault();
+                    if (!startBtn.disabled) startTimer();
+                }
+                if (e.code === 'KeyP') {
+                    e.preventDefault();
+                    if (!pauseBtn.disabled) pauseTimer();
+                }
+                if (e.code === 'KeyR') {
+                    e.preventDefault();
+                    resetTimer();
+                }
+            }
+        });
+
+        // Click anywhere to show controls
+        document.addEventListener('click', (e) => {
+            if (!controlOverlay.classList.contains('visible') && !controlOverlay.contains(e.target)) {
+                showControls();
+            }
+        });
+
+        // Initialize display on page load
+        window.onload = function() {
+            setTimerFromInputs();
+            showInstructions();
+        };
+
+        // Update display when inputs change
+        minutesInput.addEventListener('input', () => {
+            if (!isRunning && !isPaused) {
+                setTimerFromInputs();
+            }
+        });
+
+        secondsInput.addEventListener('input', () => {
+            if (!isRunning && !isPaused) {
+                setTimerFromInputs();
+            }
+        });
+
+        // Update texts when text inputs change
+        headerInput.addEventListener('input', updateTexts);
+        footerInput.addEventListener('input', updateTexts);
+
+        // Validate input ranges
+        minutesInput.addEventListener('blur', () => {
+            if (minutesInput.value > 99) minutesInput.value = 99;
+            if (minutesInput.value < 0) minutesInput.value = 0;
+        });
+
+        secondsInput.addEventListener('blur', () => {
+            if (secondsInput.value > 59) secondsInput.value = 59;
+            if (secondsInput.value < 0) secondsInput.value = 0;
+        });
+
+        // Prevent context menu
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>
+</body>
+</html>
